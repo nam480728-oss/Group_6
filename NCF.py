@@ -9,7 +9,19 @@ import pickle
 # --- 1. Load và Tiền xử lý dữ liệu ---
 df = pd.read_csv('master_dataset_for_train.csv')
 
+# ------------------------------------------------------------
 # Encoding IDs
+# ------------------------------------------------------------
+# Model Embedding của TensorFlow cần input là số nguyên liên tục
+# từ 0 -> num_users - 1.
+#
+# Ví dụ:
+# user_id = [1001, 5002, 9001]
+# sẽ được encode thành:
+# 1001 -> 0
+# 5002 -> 1
+# 9001 -> 2
+
 user_ids = df['user_id'].unique().tolist()
 user2user_encoded = {x: i for i, x in enumerate(user_ids)}
 movie_ids = df['movie_id'].unique().tolist()
@@ -34,8 +46,16 @@ def create_negative_samples(df, num_negatives=4):
     
     for u in unique_users:
         pos_movies = user_movie_set[u]
-        # Tìm danh sách các phim mà User CHƯA xem
         # Dùng set để trừ đi cho nhanh
+        # Tìm tất cả phim mà user CHƯA tương tác
+        #
+        # all_movies - pos_movies
+        #
+        # Ví dụ:
+        # tất cả phim = {1,2,3,4,5}
+        # user đã xem = {1,3}
+        #
+        # negative candidates = {2,4,5}
         possible_negatives = np.setdiff1d(all_movies, list(pos_movies))
         
         # Số lượng mẫu âm cần lấy cho user này
@@ -45,6 +65,10 @@ def create_negative_samples(df, num_negatives=4):
         n_to_sample = min(len(possible_negatives), n_neg)
         
         if n_to_sample > 0:
+            # Random lấy negative movie
+            #
+            # replace=False:
+            # Không lấy trùng cùng một movie
             sampled_negs = np.random.choice(possible_negatives, size=n_to_sample, replace=False)
             
             neg_users.extend([u] * n_to_sample)
@@ -58,13 +82,46 @@ def create_negative_samples(df, num_negatives=4):
 # Tạo data mới với tỉ lệ 1 Positive : 4 Negative
 df_expanded = create_negative_samples(df)
 
+
+# X gồm 2 input:
+# [user_encoded, movie_encoded]
+# Ví dụ:
+# [15, 200]
+#
+# nghĩa là:
+# User 15 tương tác với Movie 200
 X = df_expanded[['user', 'movie']].values
+# y là label:
+#
+# 1 = Positive interaction
+# 0 = Negative interaction
 y = df_expanded['interaction'].values
 
-X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.1, random_state=42)
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
 
 # --- 3. Xây dựng Model Cải tiến (Deep NCF) ---
 class RecommenderNet(models.Model):
+    """
+    Neural Collaborative Filtering (NCF).
+
+    Ý tưởng chính:
+
+        User ID
+             ↓
+        User Embedding
+             ↓
+              ──┐
+                ├── Concatenate → Neural Network → Score
+              ──┘
+             ↑
+        Movie Embedding
+             ↑
+        Movie ID
+
+    Model học được:
+    - User nào thích kiểu movie nào
+    - Movie nào phù hợp với user nào
+    """
     def __init__(self, num_users, num_movies, embedding_size=64):
         super(RecommenderNet, self).__init__()
         
@@ -140,7 +197,7 @@ movie_map = df[['movie', 'movie_id', 'title']].drop_duplicates().set_index('movi
 artifacts = {
     "user2user_encoded": user2user_encoded,
     "movie2movie_encoded": movie2movie_encoded,
-    "movie_map": movie_map,
+    "movie_map": movie_map,  
     "num_users": num_users,
     "num_movies": num_movies
 }
@@ -224,5 +281,5 @@ def evaluate_model(model, df_test, movie2movie_encoded, k_list=[10, 20, 50]):
 df_test = pd.DataFrame(X_test, columns=['user', 'movie'])
 df_test['interaction'] = y_test
 
-# Bây giờ gọi hàm đánh giá sẽ không còn lỗi nữa
+
 evaluate_model(model, df_test, movie2movie_encoded, k_list=[10, 20, 30, 50])
