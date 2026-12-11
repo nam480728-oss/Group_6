@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% from '_macros.html' import icon %}
+{% block title %}{{ movie.title }} · DangNam Cinema{% endblock %}
+{% block content %}
+<div class="watch" id="watch" data-movie-id="{{ movie.movieId }}" data-video-id="{{ video_id }}">
+    <div>
+        <div class="player">
+            <div id="player"></div>
+        </div>
+        <div class="player-note">
+            {% if is_trailer %}
+                <span class="tag">Trailer</span> {{ video_label }}
+            {% else %}
+                <span class="tag demo">{{ _('Bản xem thử demo') }}</span> {{ _('Phim chưa có trailer, đang phát phim ngắn mở “{video}” (Blender Foundation, CC-BY).', video=video_label) }}
+                <a class="more" style="margin-left:auto;color:var(--primary-dark);font-weight:700" target="_blank" rel="noopener"
+                   href="https://www.youtube.com/results?search_query={{ (movie.title ~ ' ' ~ (movie.year or '') ~ ' trailer')|urlencode }}">{{ _('Tìm trailer trên YouTube') }}</a>
+            {% endif %}
+        </div>
+
+        <h1>{{ movie.title }}</h1>
+        {% if movie.tagline %}<p class="tagline">“{{ movie.tagline }}”</p>{% endif %}
+
+        <div class="action-row">
+            <div class="facts">
+                {% if movie.year %}<span><strong>{{ movie.year }}</strong></span>{% endif %}
+                {% if movie.runtime %}<span>{{ movie.runtime|runtime }}</span>{% endif %}
+                {% if movie.rating_avg %}<span>★ <strong>{{ '%.1f'|format(movie.rating_avg) }}</strong>/10 ({{ _('{v} lượt', n=movie.vote_count or 0, v=(movie.vote_count or 0)|number) }})</span>{% endif %}
+            </div>
+            <div class="actions" id="movie-actions">
+                <div class="btn-group" role="group" aria-label="{{ _('Đánh giá nhanh') }}">
+                    <button class="btn {{ 'on' if stats.reaction == 'like' }}" type="button" data-reaction="like" aria-pressed="{{ 'true' if stats.reaction == 'like' else 'false' }}">{{ icon('thumb-up', 'icon-sm') }} {{ _('Thích') }}</button>
+                    <button class="btn {{ 'on' if stats.reaction == 'dislike' }}" type="button" data-reaction="dislike" aria-pressed="{{ 'true' if stats.reaction == 'dislike' else 'false' }}" aria-label="{{ _('Không thích') }}" title="{{ _('Không thích') }}">{{ icon('thumb-down', 'icon-sm') }}</button>
+                </div>
+                <div class="stars" role="group" aria-label="{{ _('Chấm sao') }}">
+                    {% for s in range(1, 6) %}
+                    <button type="button" data-stars="{{ s }}" class="{{ 'on' if stats.rating and s <= stats.rating }}" aria-label="{{ _('{n} sao', n=s) }}">{{ icon('star') }}</button>
+                    {% endfor %}
+                    <span class="stars-label" id="stars-label">{{ (stats.rating ~ '/5') if stats.rating else _('Chấm điểm') }}</span>
+                </div>
+                <button class="btn btn-ghost {{ 'on' if stats.watch_later }}" type="button" id="watch-later" aria-pressed="{{ 'true' if stats.watch_later else 'false' }}">{{ icon('bookmark', 'icon-sm') }} <span>{{ _('Đã lưu') if stats.watch_later else _('Xem sau') }}</span></button>
+                <button class="btn btn-ghost" type="button" id="share">{{ icon('share', 'icon-sm') }} {{ _('Chia sẻ') }}</button>
+            </div>
+        </div>
+
+        <div class="info-box">
+            <div class="chips" style="padding-bottom:10px">
+                {% for g in movie.genre_list %}<a class="chip green" href="{{ url_for('main.explore', genre=g) }}">{{ g|genre_label }}</a>{% endfor %}
+            </div>
+            <p>{{ movie.overview }}</p>
+            <dl class="credit">
+                {% if movie.director %}<dt>{{ _('Đạo diễn') }}</dt><dd>{{ movie.director }}</dd>{% endif %}
+                {% if movie.cast_list %}<dt>{{ _('Diễn viên') }}</dt><dd>{{ movie.cast_list|join(', ') }}</dd>{% endif %}
+                {% if movie.release_date %}<dt>{{ _('Khởi chiếu') }}</dt><dd>{{ movie.release_date|date }}</dd>{% endif %}
+                {% if movie.original_language %}<dt>{{ _('Ngôn ngữ gốc') }}</dt><dd>{{ movie.original_language|upper }}</dd>{% endif %}
+            </dl>
+            {% if stats.clicks %}
+            <div class="my-stats">
+                <span>{{ _('Bạn đã mở phim này <strong>{n}</strong> lần', n=stats.clicks) }}</span>
+                {% if stats.seconds %}<span>{{ _('Đã xem tổng <strong>{time}</strong>', time=stats.seconds|duration) }}</span>{% endif %}
+            </div>
+            {% endif %}
+            <p class="source-note">{{ _('Dữ liệu phim: TMDB 5000 Movie Dataset · Poster: Wikipedia (fair use)') }}{% if movie.wikipedia_url %} · <a href="{{ movie.wikipedia_url }}" target="_blank" rel="noopener">{{ _('Xem trên Wikipedia') }}</a>{% endif %}</p>
+        </div>
+    </div>
+
+    <aside class="related" aria-labelledby="related-title">
+        <h2 id="related-title">{{ icon('sparkles', 'icon-sm') }} {{ _('Phim liên quan') }}</h2>
+        <p>{{ _('Model so sánh embedding đã học của các phim để tìm phim giống phim này nhất.') }}</p>
+        {% for item in related %}
+        <a class="related-item" href="{{ url_for('main.movie_detail', movieId=item.movie.movieId) }}">
+            <img loading="lazy" src="{{ item.movie|poster }}" alt="{{ _('Poster phim {title}', title=item.movie.title) }}">
+            <div>
+                <h3>{{ item.movie.title }}</h3>
+                <p>{{ item.movie.year or '' }} · {{ item.movie.genre_list[:2]|map('genre_label')|join(', ') }}</p>
+                {% if item.movie.rating_avg %}<p>★ {{ '%.1f'|format(item.movie.rating_avg) }}</p>{% endif %}
+                {% if item.source == 'trained_movie_embedding' %}<span class="src">{{ _('✦ Model AI') }}</span>{% else %}<span class="src genre">{{ _('Cùng thể loại') }}</span>{% endif %}
+            </div>
+        </a>
+        {% else %}
+        <p>{{ _('Chưa tìm thấy phim liên quan.') }}</p>
+        {% endfor %}
+    </aside>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://www.youtube.com/iframe_api"></script>
+{% endblock %}

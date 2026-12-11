@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from '_macros.html' import icon, lang_switch %}
+{% block title %}{{ _('Tạo tài khoản') }} · DangNam Cinema{% endblock %}
+{% block layout %}
+{{ lang_switch('floating') }}
+<div class="auth-page">
+    <section class="auth-art" aria-hidden="true">
+        <span class="brand"><span class="brand-mark">{{ icon('play') }}</span><span>DangNam <em>Cinema</em></span></span>
+        <div class="poster-wall">
+            {% for m in wall %}<img src="{{ m|poster }}" alt="">{% endfor %}
+        </div>
+        <div class="auth-copy">
+            <h2>{{ _('Bắt đầu hành trình xem phim.') }}</h2>
+            <p>{{ _('Chọn thể loại yêu thích, xem vài phim và để model tìm phim hợp với bạn.') }}</p>
+        </div>
+    </section>
+    <section class="auth-form-side">
+        <div class="auth-box">
+            <h1>{{ _('Tạo tài khoản') }}</h1>
+            <p>{{ _('Chỉ mất vài giây.') }}</p>
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}<div class="flash {{ category }}" role="status">{{ _(message) }}</div>{% endfor %}
+            {% endwith %}
+            <form method="post" action="{{ url_for('main.register') }}">
+                <div class="field"><label for="username">{{ _('Tên đăng nhập') }}</label><input id="username" name="username" value="{{ username or '' }}" autocomplete="username" required minlength="3" maxlength="30" pattern="[A-Za-z0-9_.\-]{3,30}"><small>{{ _('3–30 ký tự: chữ, số và . _ -') }}</small></div>
+                <div class="field"><label for="password">{{ _('Mật khẩu') }}</label><input id="password" type="password" name="password" autocomplete="new-password" required minlength="6"><small>{{ _('Ít nhất 6 ký tự') }}</small></div>
+                <button class="btn btn-primary" type="submit">{{ _('Tạo tài khoản') }}</button>
+            </form>
+            <p class="auth-switch">{{ _('Đã có tài khoản?') }} <a href="{{ url_for('main.login') }}">{{ _('Đăng nhập') }}</a></p>
+        </div>
+    </section>
+</div>
+{% endblock %}

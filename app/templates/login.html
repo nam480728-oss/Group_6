@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from '_macros.html' import icon, lang_switch %}
+{% block title %}{{ _('Đăng nhập') }} · DangNam Cinema{% endblock %}
+{% block layout %}
+{{ lang_switch('floating') }}
+<div class="auth-page">
+    <section class="auth-art" aria-hidden="true">
+        <span class="brand"><span class="brand-mark">{{ icon('play') }}</span><span>DangNam <em>Cinema</em></span></span>
+        <div class="poster-wall">
+            {% for m in wall %}<img src="{{ m|poster }}" alt="">{% endfor %}
+        </div>
+        <div class="auth-copy">
+            <h2>{{ _('Phim hay, đúng gu bạn.') }}</h2>
+            <p>{{ _('Model AI học từ những gì bạn xem để chọn 50 phim hợp gu, mỗi lần mở trang lại là một lượt gợi ý mới.') }}</p>
+        </div>
+    </section>
+    <section class="auth-form-side">
+        <div class="auth-box">
+            <h1>{{ _('Đăng nhập') }}</h1>
+            <p>{{ _('Chào mừng trở lại! Đăng nhập để xem gợi ý của bạn.') }}</p>
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}<div class="flash {{ category }}" role="status">{{ _(message) }}</div>{% endfor %}
+            {% endwith %}
+            <form method="post" action="{{ url_for('main.login') }}">
+                <div class="field"><label for="username">{{ _('Tên đăng nhập') }}</label><input id="username" name="username" value="{{ username or '' }}" autocomplete="username" required autofocus></div>
+                <div class="field"><label for="password">{{ _('Mật khẩu') }}</label><input id="password" type="password" name="password" autocomplete="current-password" required></div>
+                <button class="btn btn-primary" type="submit">{{ _('Đăng nhập') }}</button>
+            </form>
+            <p class="auth-switch">{{ _('Chưa có tài khoản?') }} <a href="{{ url_for('main.register') }}">{{ _('Tạo tài khoản') }}</a></p>
+            <div class="demo-hint">{{ _('✦ Tài khoản demo có sẵn lịch sử xem:') }} <strong>namtest</strong> / <strong>123456</strong></div>
+        </div>
+    </section>
+</div>
+{% endblock %}

@@ -1,0 +1,42 @@
+﻿{% extends "base.html" %}
+{% from '_macros.html' import icon, lang_switch %}
+{% block title %}{{ _('Chọn thể loại yêu thích') }} · DangNam Cinema{% endblock %}
+{% block layout %}
+{{ lang_switch('floating') }}
+<div class="onboarding">
+    <a class="brand" href="{{ url_for('main.index') }}"><span class="brand-mark">{{ icon('play') }}</span><span>DangNam <em>Cinema</em></span></a>
+    <section class="pref-box" aria-labelledby="preferences-title">
+        <header>
+            <span>{{ _('MỘT CHÚT VỀ GU PHIM CỦA BẠN') }}</span>
+            <h1 id="preferences-title">{{ _('Hôm nay, bạn muốn xem gì?') }}</h1>
+            <p>{{ _('Chọn những thể loại bạn yêu thích. Model sẽ dùng chúng để gợi ý ngay từ lần đầu.') }}</p>
+        </header>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}<div class="flash {{ category }}" role="status">{{ _(message) }}</div>{% endfor %}
+        {% endwith %}
+        <form method="post" action="{{ url_for('main.preferences') }}" id="preferences-form">
+            <fieldset style="border:0;padding:0;margin:0">
+                <legend class="sr-only">{{ _('Thể loại yêu thích') }}</legend>
+                <div class="genre-options">
+                    {% for genre in genres %}
+                    <label class="genre-option">
+                        <input type="checkbox" name="genres" value="{{ genre }}" {{ 'checked' if genre in selected_genres }}>
+                        <span class="g"><span><b>{{ genre|genre_label }}</b>{% if show_genre_original and (genre|genre_label) != genre %}<small>{{ genre }}</small>{% endif %}</span><span class="tick">{{ icon('check', 'icon-sm') }}</span></span>
+                    </label>
+                    {% else %}
+                    <p>{{ _('Các thể loại đang được cập nhật. Bạn có thể bỏ qua để tiếp tục.') }}</p>
+                    {% endfor %}
+                </div>
+            </fieldset>
+            <div class="pref-footer">
+                <p id="genre-selection-count" aria-live="polite">{{ _('Đã chọn {n} thể loại', n=selected_genres|length) }}</p>
+                <div class="actions">
+                    <button type="submit" name="action" value="skip" class="btn btn-ghost" formnovalidate>{{ _('Bỏ qua') }}</button>
+                    <button type="submit" name="action" value="save" class="btn btn-primary">{{ _('Khám phá phim của tôi →') }}</button>
+                </div>
+            </div>
+        </form>
+    </section>
+    <p class="pref-note">{{ _('Gu phim có thể thay đổi. Bạn luôn có thể chọn lại trong menu tài khoản.') }}</p>
+</div>
+{% endblock %}

@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.svg text
+*.h5 binary
+*.pkl binary

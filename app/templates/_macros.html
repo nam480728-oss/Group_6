@@ -1,0 +1,71 @@
+{% macro icon(name, cls='') -%}
+<svg class="icon {{ cls }}" aria-hidden="true"><use href="#i-{{ name }}"></use></svg>
+{%- endmacro %}
+
+{% macro movie_card(movie, badge=None, because=None, because_genre=None, progress=None) -%}
+<a class="card" href="{{ url_for('main.movie_detail', movieId=movie.movieId) }}">
+    <div class="card-poster">
+        <img loading="lazy" src="{{ movie|poster }}" alt="{{ _('Poster phim {title}', title=movie.title) }}">
+        {% if badge %}<span class="badge-ai">✦ {{ badge }}</span>{% endif %}
+        {% if movie.rating_avg %}<span class="card-rating"><b>★</b> {{ '%.1f'|format(movie.rating_avg) }}</span>{% endif %}
+        <div class="card-overlay">
+            <span class="play-dot">{{ icon('play') }}</span>
+            {% if movie.tagline %}<p>{{ movie.tagline }}</p>{% elif movie.overview %}<p>{{ movie.overview }}</p>{% endif %}
+        </div>
+        {% if progress is not none %}<div class="card-progress"><span style="width: {{ progress }}%"></span></div>{% endif %}
+    </div>
+    <div class="card-body">
+        <h3 title="{{ movie.title }}">{{ movie.title }}</h3>
+        <p class="card-meta">{{ movie.year or '' }}{% if movie.genre_list %} · {{ movie.genre_list[:2]|map('genre_label')|join(', ') }}{% endif %}</p>
+        {% if because %}<p class="card-because">{{ _('Vì bạn đã xem') }} <strong>{{ because.title }}</strong></p>
+        {% elif because_genre %}<p class="card-because">{{ _('Vì bạn thích phim {genre}', genre=(because_genre|genre_label|lower if current_lang() == 'vi' else because_genre)) }}</p>{% endif %}
+    </div>
+</a>
+{%- endmacro %}
+
+{% macro shelf(id) -%}
+<div class="shelf-wrap">
+    <button class="shelf-btn prev" type="button" data-shelf="{{ id }}" data-dir="-1" aria-label="{{ _('Cuộn sang trái') }}">{{ icon('chevron-left') }}</button>
+    <div class="shelf" id="{{ id }}">{{ caller() }}</div>
+    <button class="shelf-btn next" type="button" data-shelf="{{ id }}" data-dir="1" aria-label="{{ _('Cuộn sang phải') }}">{{ icon('chevron-right') }}</button>
+</div>
+{%- endmacro %}
+
+{% macro lang_switch(extra_class='') -%}
+{% set lang = current_lang() %}
+<div class="lang-switch {{ extra_class }}" role="group" aria-label="{{ _('Ngôn ngữ') }}">
+    <a href="{{ url_for('main.set_language', code='vi', next=lang_next()) }}" class="{{ 'on' if lang == 'vi' }}" hreflang="vi" lang="vi" aria-current="{{ 'true' if lang == 'vi' else 'false' }}" title="{{ _('Tiếng Việt') }}">VN</a>
+    <a href="{{ url_for('main.set_language', code='en', next=lang_next()) }}" class="{{ 'on' if lang == 'en' }}" hreflang="en" lang="en" aria-current="{{ 'true' if lang == 'en' else 'false' }}" title="{{ _('Tiếng Anh') }}">EN</a>
+</div>
+{%- endmacro %}
+
+{% macro icon_sprite() -%}
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></symbol>
+    <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M11 3l1.8 4.7 4.7 1.8-4.7 1.8L11 16l-1.8-4.7L4.5 9.5l4.7-1.8z"/><path d="M18.5 14l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 5.6a5 5 0 0 0-7.1 0L12 7.3l-1.7-1.7a5 5 0 0 0-7.1 7.1L12 21.5l8.8-8.8a5 5 0 0 0 0-7.1z"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></symbol>
+    <symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 6h9M19 6h1M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="16" cy="6" r="2.2"/><circle cx="9" cy="12" r="2.2"/><circle cx="17" cy="18" r="2.2"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M15 4h4v16h-4"/><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-thumb-up" viewBox="0 0 24 24"><path d="M7 10v11H4V10z"/><path d="m7 10 4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 17.6 21H7"/></symbol>
+    <symbol id="i-thumb-down" viewBox="0 0 24 24"><g transform="rotate(180 12 12)"><path d="M7 10v11H4V10z"/><path d="m7 10 4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 17.6 21H7"/></g></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.8 6.2.9-4.5 4.4 1 6.2L12 17.3l-5.5 3 1-6.2L3 9.7l6.2-.9z"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+    <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="i-trending" viewBox="0 0 24 24"><path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.6-4.5L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.6 4.5L20 16"/><path d="M20 21v-5h-5"/></symbol>
+</svg>
+{%- endmacro %}

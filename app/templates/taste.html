@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% from '_macros.html' import icon %}
+{% block title %}{{ _('Hồ sơ gu phim') }} · DangNam Cinema{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>{{ icon('sparkles') }} {{ _('Hồ sơ gu phim') }}</h1>
+        <p>{{ _('Cách model AI hiểu bạn: dữ liệu thói quen → 50 phim gợi ý → 10 phim ngẫu nhiên ở trang chủ.') }}</p>
+    </div>
+    <a class="btn btn-primary" href="{{ url_for('main.index') }}">{{ icon('refresh', 'icon-sm') }} {{ _('Về trang chủ, lấy 10 phim mới') }}</a>
+</div>
+
+<div class="taste-grid">
+    <div class="stat-card"><div class="num">{{ seeds|length }}</div><div class="lbl">{{ _('phim trong hồ sơ (đã xem / thích / chấm sao)') }}</div></div>
+    <div class="stat-card"><div class="num">{{ candidates|length }}</div><div class="lbl">{{ _('phim gợi ý dài hạn') }}</div></div>
+    <div class="stat-card"><div class="num">{{ excluded_count }}</div><div class="lbl">{{ _('phim đã xem hoặc không thích, bị loại khỏi gợi ý') }}</div></div>
+    <div class="stat-card">
+        <div class="num {{ 'status-ok' if status.model_loaded else 'status-bad' }}">{{ '✓ Model' if status.model_loaded else '✗ Model' }}</div>
+        <div class="lbl">{% if status.model_loaded %}{{ _('{tensors} tensor · {matched}/{total} phim có embedding', tensors=status.loaded_weight_tensors, matched=status.matched_catalog_movies, total=status.catalog_movies) }}{% else %}{{ _('Không nạp được: {error}', error=status.load_error) }}{% endif %}</div>
+    </div>
+</div>
+
+<section class="panel">
+    <h2>{{ _('Quy trình gợi ý') }}</h2>
+    <p>{{ _('Model Neural Collaborative Filtering được train trên MovieLens 1M (6.040 người dùng, 3.706 phim). Website dùng embedding phim đã học để so độ giống nhau giữa các phim.') }}</p>
+    <div class="flow">
+        <span class="step">{{ _('① Thói quen: phim đã xem, số lần, thời gian xem, thích, chấm sao, thể loại đã chọn') }}</span><span class="arrow">→</span>
+        <span class="step">{{ _('② Trộn embedding các phim đó thành “vector gu” của bạn') }}</span><span class="arrow">→</span>
+        <span class="step">{{ _('③ Chọn 50 phim gần nhất (cosine + thể loại), bỏ phim đã xem / không thích') }}</span><span class="arrow">→</span>
+        <span class="step">{{ _('④ Mỗi lần tải trang chủ: ngẫu nhiên 10/50') }}</span>
+    </div>
+</section>
+
+<div class="two-col">
+    <section class="panel">
+        <h2>{{ _('Thể loại bạn hay xem') }}</h2>
+        <p>{% if preferred %}{{ _('Tỷ trọng theo trọng số các phim trong hồ sơ và thể loại đã chọn ({genres}).', genres=preferred|map('genre_label')|join(', ')) }}{% else %}{{ _('Tỷ trọng theo trọng số các phim trong hồ sơ.') }}{% endif %}</p>
+        {% set total = genres|sum(attribute=1) or 1 %}
+        {% set top = genres[0][1] if genres else 1 %}
+        {% if genres %}
+        <div class="bars" role="list">
+            {% for name, weight in genres %}
+            {% set share = (weight * 100 / total)|round|int %}
+            <div class="bar-row" role="listitem" title="{{ _('{genre}: trọng số {w} ({p}%)', genre=name|genre_label, w='%.1f'|format(weight), p=share) }}">
+                <span class="name">{{ name|genre_label }}</span>
+                <div class="bar-track"><div class="bar-fill" style="width: {{ (weight * 100 / top)|round(1) }}%"></div></div>
+                <span class="val">{{ share }}%</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}<p>{{ _('Chưa có dữ liệu.') }}</p>{% endif %}
+    </section>
+
+    <section class="panel">
+        <h2>{{ _('Phim tạo nên hồ sơ của bạn') }}</h2>
+        <p>{{ _('Trọng số = 1 + log(số lần xem) + log(phút xem) + thích (+1,5) + (sao − 3) × 0,75.') }}</p>
+        <div class="seed-list">
+            {% for movie, weight, st in seeds %}
+            {% set views = [st.clicks or 0, st.watches or 0]|max %}
+            <a class="seed" href="{{ url_for('main.movie_detail', movieId=movie.movieId) }}">
+                <img loading="lazy" src="{{ movie|poster }}" alt="">
+                <div>
+                    <h4>{{ movie.title }}</h4>
+                    <small>{{ _('{n} lần xem', n=views) }} · {{ (st.seconds or 0)|duration }}{% if st.reaction == 'like' %} · 👍{% endif %}{% if st.rating %} · ★{{ st.rating }}{% endif %}</small>
+                </div>
+                <span class="w">{{ '%.2f'|format(weight) }}</span>
+            </a>
+            {% else %}<p>{{ _('Bạn chưa xem phim nào: gợi ý đang dựa trên thể loại đã chọn.') }}</p>{% endfor %}
+        </div>
+    </section>
+</div>
+
+<section class="panel">
+    <h2>{{ _('50 phim gợi ý dài hạn') }}</h2>
+    <p>{{ _('Xếp theo điểm model. Các dòng tô xanh là 10 phim đang hiện ở trang chủ trong lần tải gần nhất.') }}</p>
+    <div style="overflow-x:auto">
+    <table class="cand-table">
+        <thead><tr><th>#</th><th>{{ _('Phim') }}</th><th class="hide-sm">{{ _('Lý do') }}</th><th>{{ _('Nguồn') }}</th><th class="hide-sm">{{ _('Điểm') }}</th><th></th></tr></thead>
+        <tbody>
+        {% for item in candidates %}
+        <tr class="{{ 'shown' if item.shown }}">
+            <td class="num">{{ loop.index }}</td>
+            <td><a class="t" href="{{ url_for('main.movie_detail', movieId=item.movie.movieId) }}"><img loading="lazy" src="{{ item.movie|poster }}" alt=""><span>{{ item.movie.title }} <small class="num">({{ item.movie.year or '?' }})</small></span></a></td>
+            <td class="hide-sm">{% if item.because %}{{ _('Vì bạn đã xem') }} <strong>{{ item.because.title }}</strong>{% elif item.because_genre %}{{ _('Vì bạn thích {genre}', genre=item.because_genre|genre_label) }}{% else %}{{ _('Phổ biến') }}{% endif %}</td>
+            <td>{% if item.source == 'trained_movie_embedding' %}<span class="src-pill model">✦ Embedding</span>{% elif item.source == 'genres' %}<span class="src-pill">{{ _('Thể loại') }}</span>{% else %}<span class="src-pill">{{ _('Phổ biến') }}</span>{% endif %}</td>
+            <td class="num hide-sm">{{ '%.3f'|format(item.score) if item.score is not none else '–' }}</td>
+            <td>{% if item.shown %}<span class="shown-pill">{{ _('Trang chủ') }}</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</section>
+{% endblock %}

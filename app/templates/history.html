@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% from '_macros.html' import icon %}
+{% block title %}{{ _('Lịch sử xem') }} · DangNam Cinema{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>{{ icon('history') }} {{ _('Lịch sử xem') }}</h1>
+        <p>{{ _('Mọi phim bạn đã mở và thời gian xem thực tế. Đây là dữ liệu model dùng để hiểu gu của bạn.') }}</p>
+    </div>
+    {% if groups %}
+    <form method="post" action="{{ url_for('main.history_clear') }}" data-confirm="{{ _('Xóa toàn bộ lịch sử xem? Gợi ý sẽ được tính lại từ đầu.') }}">
+        <button class="btn btn-outline" type="submit">{{ icon('trash', 'icon-sm') }} {{ _('Xóa toàn bộ lịch sử') }}</button>
+    </form>
+    {% endif %}
+</div>
+
+{% if groups %}
+<div class="history-layout">
+    <div>
+        {% for label, items in groups %}
+        <h2 class="day-label">{{ _(label) }}</h2>
+        {% for item in items %}
+        <article class="history-item">
+            <a href="{{ url_for('main.movie_detail', movieId=item.movie.movieId) }}"><img loading="lazy" src="{{ item.movie|poster }}" alt="{{ _('Poster phim {title}', title=item.movie.title) }}"></a>
+            <div>
+                <h3><a href="{{ url_for('main.movie_detail', movieId=item.movie.movieId) }}">{{ item.movie.title }}</a></h3>
+                <p class="sub">{{ item.movie.year or '' }} · {{ item.movie.genre_list|map('genre_label')|join(', ') }}{% if item.movie.runtime %} · {{ item.movie.runtime|runtime }}{% endif %}</p>
+                {% if item.progress is not none %}
+                <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ item.progress }}" aria-label="{{ _('Tiến độ xem') }}"><span style="width: {{ item.progress }}%"></span></div>
+                <p class="progress-label">
+                    {% if item.progress >= 90 %}{{ _('Đã xem hết') }}{% elif item.progress > 0 %}{{ _('Đã xem {p}%', p=item.progress) }}{% else %}{{ _('Mới mở, chưa xem') }}{% endif %}
+                    {% if item.best_seconds %} · {{ _('lượt dài nhất {time}', time=item.best_seconds|duration) }}{% endif %}
+                </p>
+                {% endif %}
+                <div class="kv">
+                    <span>{{ icon('clock', 'icon-sm') }} {{ _('Xem lần cuối {when} ({ago})', when=item.last_ts|datetime, ago=item.last_ts|ago) }}</span>
+                    <span>{{ icon('play', 'icon-sm') }} {{ _('{n} lần xem', n=item.views) }}</span>
+                    <span>{{ _('Tổng thời gian {time}', time=item.seconds|duration) }}</span>
+                    {% if item.rating %}<span class="rating"><b>★</b> {{ _('Bạn chấm {n}/5', n=item.rating) }}</span>{% endif %}
+                    {% if item.reaction == 'like' %}<span class="like">{{ icon('thumb-up', 'icon-sm') }} {{ _('Đã thích') }}</span>{% endif %}
+                    {% if item.reaction == 'dislike' %}<span class="dislike">{{ icon('thumb-down', 'icon-sm') }} {{ _('Không thích') }}</span>{% endif %}
+                    {% if item.watch_later %}<span>{{ icon('bookmark', 'icon-sm') }} {{ _('Trong danh sách xem sau') }}</span>{% endif %}
+                </div>
+            </div>
+            <form method="post" action="{{ url_for('main.history_remove', movieId=item.movie.movieId) }}">
+                <button class="btn-danger-text" type="submit" title="{{ _('Xóa khỏi lịch sử') }}">{{ icon('trash', 'icon-sm') }} {{ _('Xóa') }}</button>
+            </form>
+        </article>
+        {% endfor %}
+        {% endfor %}
+    </div>
+    <aside class="history-side" aria-label="{{ _('Thống kê') }}">
+        <div class="stat-card"><div class="num">{{ total_movies }}</div><div class="lbl">{{ _('phim đã xem') }}</div></div>
+        <div class="stat-card"><div class="num">{{ total_seconds|duration }}</div><div class="lbl">{{ _('tổng thời gian xem') }}</div></div>
+        <div class="stat-card">
+            <div class="lbl" style="margin-bottom:8px">{{ _('Lịch sử này được dùng để tạo 50 phim gợi ý. Phim đã xem sẽ không được gợi ý lại.') }}</div>
+            <a class="btn btn-primary" href="{{ url_for('main.taste') }}">{{ icon('sparkles', 'icon-sm') }} {{ _('Xem hồ sơ gu phim') }}</a>
+        </div>
+    </aside>
+</div>
+{% else %}
+<div class="empty">{{ icon('history') }}<h3>{{ _('Bạn chưa xem phim nào') }}</h3><p>{{ _('Hãy ra trang chủ và chọn một bộ phim nhé.') }}</p><p><a class="btn btn-primary" href="{{ url_for('main.index') }}">{{ _('Về trang chủ') }}</a></p></div>
+{% endif %}
+{% endblock %}

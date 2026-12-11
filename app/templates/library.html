@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from '_macros.html' import icon, movie_card %}
+{% block title %}{{ _('Thư viện') }} · DangNam Cinema{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>{{ icon('heart') }} {{ _('Thư viện của bạn') }}</h1>
+        <p>{{ _('Phim bạn đã thích và danh sách để dành xem sau.') }}</p>
+    </div>
+</div>
+
+<section class="section" aria-labelledby="liked-title">
+    <div class="section-head"><div><h2 id="liked-title">{{ icon('thumb-up') }} {{ _('Phim đã thích') }} <span class="chip green">{{ liked|length }}</span></h2>
+        <p>{{ _('Phim bạn thích được model ưu tiên khi tạo gợi ý.') }}</p></div></div>
+    {% if liked %}<div class="grid">{% for m in liked %}{{ movie_card(m) }}{% endfor %}</div>
+    {% else %}<div class="empty">{{ icon('heart') }}<h3>{{ _('Chưa có phim nào') }}</h3><p>{{ _('Bấm “Thích” ở trang xem phim để lưu vào đây.') }}</p></div>{% endif %}
+</section>
+
+<section class="section" aria-labelledby="later-title">
+    <div class="section-head"><div><h2 id="later-title">{{ icon('bookmark') }} {{ _('Xem sau') }} <span class="chip green">{{ watch_later|length }}</span></h2></div></div>
+    {% if watch_later %}<div class="grid">{% for m in watch_later %}{{ movie_card(m) }}{% endfor %}</div>
+    {% else %}<div class="empty">{{ icon('bookmark') }}<h3>{{ _('Danh sách trống') }}</h3><p>{{ _('Bấm “Xem sau” ở trang phim để để dành.') }}</p></div>{% endif %}
+</section>
+{% endblock %}

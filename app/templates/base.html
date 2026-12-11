@@ -1,0 +1,80 @@
+{% from '_macros.html' import icon, icon_sprite, lang_switch %}
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}DangNam Cinema{% endblock %}</title>
+    <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+{{ icon_sprite() }}
+{% block layout %}
+    {% set endpoint = request.endpoint %}
+    <header class="topbar">
+        <div class="topbar-left">
+            <button class="icon-btn" type="button" id="menu-toggle" aria-label="{{ _('Thu gọn / mở menu') }}">{{ icon('menu') }}</button>
+            <a href="{{ url_for('main.index') }}" class="brand" aria-label="{{ _('Trang chủ DangNam Cinema') }}">
+                <span class="brand-mark">{{ icon('play') }}</span><span>DangNam <em>Cinema</em></span>
+            </a>
+        </div>
+        <form class="search" action="{{ url_for('main.search') }}" method="get" role="search">
+            <label class="sr-only" for="q">{{ _('Tìm kiếm phim') }}</label>
+            <input id="q" type="search" name="q" value="{{ request.args.get('q', '') if endpoint == 'main.search' else '' }}" placeholder="{{ _('Tìm phim, đạo diễn, diễn viên…') }}">
+            <button type="submit" aria-label="{{ _('Tìm kiếm') }}">{{ icon('search') }}</button>
+        </form>
+        <div class="topbar-right">
+            <a class="pill-link" href="{{ url_for('main.taste') }}">{{ icon('sparkles', 'icon-sm') }}<span>{{ _('Gu phim của bạn') }}</span></a>
+            {{ lang_switch() }}
+            <div class="user-menu" id="user-menu">
+                <button class="avatar" type="button" aria-haspopup="true" aria-expanded="false" aria-label="{{ _('Tài khoản') }}">{{ session['username'][0]|upper }}</button>
+                <div class="user-menu-panel" role="menu">
+                    <div class="who"><strong>{{ session['username'] }}</strong><small>{{ _('Tài khoản DangNam Cinema') }}</small></div>
+                    <a class="menu-item" href="{{ url_for('main.taste') }}">{{ icon('sparkles', 'icon-sm') }} {{ _('Hồ sơ gu phim') }}</a>
+                    <a class="menu-item" href="{{ url_for('main.preferences') }}">{{ icon('tune', 'icon-sm') }} {{ _('Đổi thể loại yêu thích') }}</a>
+                    <a class="menu-item" href="{{ url_for('main.logout') }}">{{ icon('logout', 'icon-sm') }} {{ _('Đăng xuất') }}</a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <nav class="sidebar" aria-label="{{ _('Điều hướng chính') }}">
+        <a href="{{ url_for('main.index') }}" class="nav-item {{ 'active' if endpoint == 'main.index' }}">{{ icon('home') }} {{ _('Trang chủ') }}</a>
+        <a href="{{ url_for('main.explore') }}" class="nav-item {{ 'active' if endpoint == 'main.explore' and not request.args.get('genre') }}">{{ icon('compass') }} {{ _('Khám phá') }}</a>
+        <a href="{{ url_for('main.taste') }}" class="nav-item {{ 'active' if endpoint == 'main.taste' }}">{{ icon('sparkles') }} {{ _('Hồ sơ gu phim') }} <span class="nav-ai">AI</span></a>
+        <div class="nav-divider"></div>
+        <div class="nav-label">{{ _('Của bạn') }}</div>
+        <a href="{{ url_for('main.history') }}" class="nav-item {{ 'active' if endpoint == 'main.history' }}">{{ icon('history') }} {{ _('Lịch sử xem') }}</a>
+        <a href="{{ url_for('main.library') }}" class="nav-item {{ 'active' if endpoint == 'main.library' }}">{{ icon('heart') }} {{ _('Thư viện') }}</a>
+        <a href="{{ url_for('main.preferences') }}" class="nav-item">{{ icon('tune') }} {{ _('Thể loại yêu thích') }}</a>
+        <div class="nav-divider"></div>
+        <div class="nav-label">{{ _('Thể loại') }}</div>
+        {% for g in ['Action', 'Comedy', 'Drama', 'Science Fiction', 'Animation', 'Crime'] %}
+        <a href="{{ url_for('main.explore', genre=g) }}" class="nav-item {{ 'active' if endpoint == 'main.explore' and request.args.get('genre') == g }}">{{ icon('film') }} {{ g|genre_label }}</a>
+        {% endfor %}
+        <div class="sidebar-card">
+            <strong>{{ _('✦ Gợi ý bằng AI') }}</strong>
+            {{ _('Mỗi lần tải lại trang chủ, bạn nhận 10 phim ngẫu nhiên trong 50 phim model chọn theo thói quen xem.') }}
+        </div>
+    </nav>
+    <div class="scrim" id="scrim"></div>
+
+    <main class="main">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="flash {{ category }}" role="status">{{ _(message) }}</div>
+            {% endfor %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+    </main>
+{% endblock %}
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>window.I18N = {{ JS_STRINGS|tojson }};</script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

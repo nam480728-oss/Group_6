@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from '_macros.html' import icon, movie_card %}
+{% block title %}{{ _('Khám phá') }}{% if genre %}: {{ genre|genre_label }}{% endif %} · DangNam Cinema{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>{{ icon('compass') }} {{ _('Phim {genre}', genre=(genre|genre_label|lower if lang == 'vi' else genre)) if genre else _('Khám phá') }}</h1>
+        <p>{% if genre %}{{ _('{n} phim thuộc thể loại {genre} trong kho DangNam Cinema.', n=pagination.total, genre=genre|genre_label) }}{% else %}{{ _('{n} phim trong kho DangNam Cinema.', n=pagination.total) }}{% endif %}</p>
+    </div>
+    <form method="get" class="actions">
+        {% if genre %}<input type="hidden" name="genre" value="{{ genre }}">{% endif %}
+        <label class="sr-only" for="sort">{{ _('Sắp xếp') }}</label>
+        <select id="sort" name="sort" class="btn btn-outline" onchange="this.form.submit()">
+            <option value="popular" {{ 'selected' if sort == 'popular' }}>{{ _('Phổ biến nhất') }}</option>
+            <option value="rating" {{ 'selected' if sort == 'rating' }}>{{ _('Điểm cao nhất') }}</option>
+            <option value="newest" {{ 'selected' if sort == 'newest' }}>{{ _('Mới nhất') }}</option>
+            <option value="oldest" {{ 'selected' if sort == 'oldest' }}>{{ _('Cũ nhất') }}</option>
+        </select>
+    </form>
+</div>
+
+<div class="chips">
+    <a class="chip {{ 'active' if not genre }}" href="{{ url_for('main.explore', sort=sort) }}">{{ _('Tất cả') }}</a>
+    {% for g in genres %}
+    <a class="chip {{ 'active' if g == genre }}" href="{{ url_for('main.explore', genre=g, sort=sort) }}">{{ g|genre_label }}</a>
+    {% endfor %}
+</div>
+
+{% if pagination.items %}
+<div class="grid">{% for m in pagination.items %}{{ movie_card(m) }}{% endfor %}</div>
+{% else %}
+<div class="empty">{{ icon('film') }}<h3>{{ _('Chưa có phim') }}</h3></div>
+{% endif %}
+
+{% if pagination.pages > 1 %}
+<nav class="pagination" aria-label="{{ _('Phân trang') }}">
+    {% if pagination.has_prev %}<a href="{{ url_for('main.explore', genre=genre or None, sort=sort, page=pagination.prev_num) }}" aria-label="{{ _('Trang trước') }}">{{ icon('chevron-left', 'icon-sm') }}</a>{% else %}<span class="disabled">{{ icon('chevron-left', 'icon-sm') }}</span>{% endif %}
+    {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+        {% if p %}
+            {% if p == pagination.page %}<span class="current" aria-current="page">{{ p }}</span>
+            {% else %}<a href="{{ url_for('main.explore', genre=genre or None, sort=sort, page=p) }}">{{ p }}</a>{% endif %}
+        {% else %}<span class="disabled">…</span>{% endif %}
+    {% endfor %}
+    {% if pagination.has_next %}<a href="{{ url_for('main.explore', genre=genre or None, sort=sort, page=pagination.next_num) }}" aria-label="{{ _('Trang sau') }}">{{ icon('chevron-right', 'icon-sm') }}</a>{% else %}<span class="disabled">{{ icon('chevron-right', 'icon-sm') }}</span>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

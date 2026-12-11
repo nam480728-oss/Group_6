@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from '_macros.html' import icon, movie_card %}
+{% block title %}{{ _('Tìm kiếm') }}{% if query %}: {{ query }}{% endif %} · DangNam Cinema{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>{{ icon('search') }} {{ _('Tìm kiếm') }}</h1>
+        <p>{{ _('Tìm theo tên phim, đạo diễn hoặc diễn viên, kết hợp bộ lọc.') }}</p>
+    </div>
+</div>
+<form class="filters" method="get" action="{{ url_for('main.search') }}">
+    <label class="sr-only" for="sq">{{ _('Từ khóa') }}</label>
+    <input id="sq" type="search" name="q" value="{{ query }}" placeholder="{{ _('Ví dụ: Nolan, Tom Hanks, Matrix…') }}">
+    <label class="sr-only" for="sg">{{ _('Thể loại') }}</label>
+    <select id="sg" name="genre">
+        <option value="">{{ _('Mọi thể loại') }}</option>
+        {% for g in genres %}<option value="{{ g }}" {{ 'selected' if g == genre }}>{{ g|genre_label }}</option>{% endfor %}
+    </select>
+    <label class="sr-only" for="sd">{{ _('Thập niên') }}</label>
+    <select id="sd" name="decade">
+        <option value="">{{ _('Mọi năm') }}</option>
+        {% for d in range(2010, 1910, -10) %}<option value="{{ d }}" {{ 'selected' if decade == d|string }}>{{ _('Thập niên {d}', d=d) }}</option>{% endfor %}
+    </select>
+    <label class="sr-only" for="ss">{{ _('Sắp xếp') }}</label>
+    <select id="ss" name="sort">
+        <option value="popular" {{ 'selected' if sort == 'popular' }}>{{ _('Phổ biến nhất') }}</option>
+        <option value="rating" {{ 'selected' if sort == 'rating' }}>{{ _('Điểm cao nhất') }}</option>
+        <option value="newest" {{ 'selected' if sort == 'newest' }}>{{ _('Mới nhất') }}</option>
+        <option value="oldest" {{ 'selected' if sort == 'oldest' }}>{{ _('Cũ nhất') }}</option>
+    </select>
+    <button class="btn btn-primary" type="submit">{{ icon('search', 'icon-sm') }} {{ _('Tìm') }}</button>
+</form>
+
+{% if query or genre or decade %}
+    <p class="result-count">{{ _('{n} kết quả', n=movies|length) }}{% if query %} {{ _('cho “<strong>{q}</strong>”', q=query) }}{% endif %}</p>
+    {% if movies %}
+    <div class="grid">{% for m in movies %}{{ movie_card(m) }}{% endfor %}</div>
+    {% else %}
+    <div class="empty">{{ icon('search') }}<h3>{{ _('Không tìm thấy phim phù hợp') }}</h3><p>{{ _('Thử từ khóa khác hoặc bỏ bớt bộ lọc nhé.') }}</p></div>
+    {% endif %}
+{% else %}
+    <div class="empty">{{ icon('film') }}<h3>{{ _('Bạn muốn xem gì hôm nay?') }}</h3><p>{{ _('Nhập tên phim, đạo diễn, diễn viên hoặc chọn thể loại để bắt đầu.') }}</p></div>
+{% endif %}
+{% endblock %}

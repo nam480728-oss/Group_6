@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% from '_macros.html' import icon, movie_card, shelf %}
+{% block title %}{{ _('Trang chủ') }} · DangNam Cinema{% endblock %}
+{% block content %}
+
+<div class="chips" role="list" aria-label="{{ _('Lọc theo thể loại') }}">
+    <a class="chip active" href="{{ url_for('main.index') }}" role="listitem">{{ _('Tất cả') }}</a>
+    <a class="chip green" href="{{ url_for('main.taste') }}" role="listitem">{{ _('✦ Gu phim của bạn') }}</a>
+    {% for g in genres %}
+    <a class="chip" href="{{ url_for('main.explore', genre=g) }}" role="listitem">{{ g|genre_label }}</a>
+    {% endfor %}
+</div>
+
+{% if hero %}
+{% set hero_pick = picks[0] if picks else None %}
+<section class="hero" aria-label="{{ _('Phim nổi bật') }}">
+    <div class="hero-backdrop" style="background-image: url('{{ hero|poster }}')"></div>
+    <img class="hero-poster" src="{{ hero|poster }}" alt="{{ _('Poster phim {title}', title=hero.title) }}">
+    <div>
+        <span class="hero-kicker">{{ icon('sparkles', 'icon-sm') }} {{ _('AI chọn cho bạn hôm nay') if hero_pick else _('Đang thịnh hành') }}</span>
+        <h1>{{ hero.title }}</h1>
+        <div class="hero-meta">
+            {% if hero.year %}<span>{{ hero.year }}</span>{% endif %}
+            {% if hero.runtime %}<span>{{ hero.runtime|runtime }}</span>{% endif %}
+            <span>{{ hero.genre_list|map('genre_label')|join(' · ') }}</span>
+            {% if hero.rating_avg %}<span>★ {{ '%.1f'|format(hero.rating_avg) }}/10</span>{% endif %}
+        </div>
+        {% if hero_pick and hero_pick.because %}<p class="hero-because">{{ _('Vì bạn đã xem') }} <strong>{{ hero_pick.because.title }}</strong></p>{% endif %}
+        <p class="overview">{{ hero.overview }}</p>
+        <div class="actions">
+            <a class="btn btn-light" href="{{ url_for('main.movie_detail', movieId=hero.movieId) }}">{{ icon('play', 'icon-sm') }} {{ _('Xem ngay') }}</a>
+            <a class="btn btn-primary" href="{{ url_for('main.taste') }}">{{ icon('sparkles', 'icon-sm') }} {{ _('Vì sao gợi ý?') }}</a>
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<section class="section" aria-labelledby="picks-title">
+    <div class="section-head">
+        <div>
+            <h2 id="picks-title"><span class="ai-tag">✦ AI</span> {{ _('Đề xuất cho bạn') }}</h2>
+            <p>
+                {% if has_history %}{{ _('10 phim ngẫu nhiên trong 50 phim model chọn từ thói quen xem của bạn. Tải lại trang để đổi lượt mới.') }}
+                {% elif preferred_genres %}{{ _('Dựa trên thể loại bạn chọn: {genres}. Xem thêm phim để gợi ý sát gu hơn.', genres=preferred_genres|map('genre_label')|join(', ')) }}
+                {% else %}{{ _('Những phim được xem nhiều nhất. Hãy xem vài phim để model hiểu gu của bạn.') }}{% endif %}
+            </p>
+        </div>
+        <a class="more" href="{{ url_for('main.index') }}">{{ icon('refresh', 'icon-sm') }} {{ _('Đổi lượt khác') }}</a>
+    </div>
+    {% if picks %}
+    <div class="grid">
+        {% for item in picks %}
+            {{ movie_card(item.movie, badge=_('AI gợi ý') if item.source == 'trained_movie_embedding' else None,
+                          because=item.because, because_genre=item.because_genre) }}
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty">{{ icon('film') }}<h3>{{ _('Chưa có phim để gợi ý') }}</h3><p>{{ _('Bạn đã xem hết danh mục rồi!') }}</p></div>
+    {% endif %}
+</section>
+
+{% if continue_items %}
+<section class="section" aria-labelledby="continue-title">
+    <div class="section-head">
+        <div><h2 id="continue-title">{{ icon('clock') }} {{ _('Tiếp tục xem') }}</h2><p>{{ _('Những phim bạn đang xem dở.') }}</p></div>
+        <a class="more" href="{{ url_for('main.history') }}">{{ _('Lịch sử xem') }}</a>
+    </div>
+    {% call shelf('shelf-continue') %}
+        {% for item in continue_items %}{{ movie_card(item.movie, progress=item.progress) }}{% endfor %}
+    {% endcall %}
+</section>
+{% endif %}
+
+<section class="section" aria-labelledby="trend-title">
+    <div class="section-head">
+        <div><h2 id="trend-title">{{ icon('trending') }} {{ _('Thịnh hành') }}</h2><p>{{ _('Được quan tâm nhiều nhất trên TMDB.') }}</p></div>
+        <a class="more" href="{{ url_for('main.explore', sort='popular') }}">{{ _('Xem tất cả') }}</a>
+    </div>
+    {% call shelf('shelf-trending') %}
+        {% for m in trending %}{{ movie_card(m) }}{% endfor %}
+    {% endcall %}
+</section>
+
+{% if genre_shelf %}
+<section class="section" aria-labelledby="genre-title">
+    <div class="section-head">
+        <div><h2 id="genre-title">{{ icon('heart') }} {{ _('Hay nhất thể loại {genre}', genre=favourite_genre|genre_label) }}</h2><p>{{ _('Thể loại bạn xem nhiều nhất, xếp theo điểm đánh giá.') }}</p></div>
+        <a class="more" href="{{ url_for('main.explore', genre=favourite_genre, sort='rating') }}">{{ _('Xem tất cả') }}</a>
+    </div>
+    {% call shelf('shelf-genre') %}
+        {% for m in genre_shelf %}{{ movie_card(m) }}{% endfor %}
+    {% endcall %}
+</section>
+{% endif %}
+{% endblock %}

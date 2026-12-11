@@ -1,0 +1,14 @@
+flask>=3.0,<4
+flask-sqlalchemy>=3.1,<4
+sqlalchemy>=2.0,<3
+mysql-connector-python
+pandas>=2.0,<2.3
+# TensorFlow 2.15 is built against NumPy 1.x and protobuf < 5:
+# NumPy 2.x makes `import tensorflow` fail with "np.complex_ was removed".
+tensorflow==2.15.*
+numpy>=1.23.5,<2
+protobuf>=3.20.3,<5
+python-dotenv
+h5py
+# Only for scripts/build_catalog.py (shrinks downloaded posters); the website does not need it.
+pillow
