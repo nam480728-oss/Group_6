@@ -12,8 +12,7 @@ users = pd.read_csv(r'archive\users.dat', sep='::', engine='python',
                     names=['user_id', 'gender', 'age', 'occupation', 'zip'], encoding='latin-1')
 
 # 2. Xử lý dữ liệu ngầm định (Implicit Feedback)
-# Cách 1: Coi tất cả các tương tác (bất kể rating bao nhiêu) là 1
-# Cách 2 (Khuyên dùng): Chỉ coi những phim rated >= 4 là 'thích' (1), còn lại bỏ qua hoặc coi là 0
+# Chỉ coi những phim rated >= 4 là 'thích' (1), còn lại bỏ qua hoặc coi là 0
 ratings['interaction'] = (ratings['rating'] >= 4).astype(int)
 
 # 3. Gộp các bảng (Merge)
